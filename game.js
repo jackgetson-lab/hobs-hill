@@ -10,12 +10,12 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 if(!s.sess||Date.now()-s.sess.at>30*60e3)s.sess={sec:0,at:Date.now(),nap:false};
 // ------------------------------------------------ screen
 const W=390;let H=844,scale=1,ox=0,oy=0,top=0,bot=0,dprCap=2.5;
-function size(){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,dprCap);
+function size(){const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,dpr=Math.min(devicePixelRatio||1,dprCap);
  let vh=W*h/w;H=Math.max(640,Math.min(920,vh));scale=Math.min(w/W,h/H);ox=(w-W*scale)/2;oy=(h-H*scale)/2;
- cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const cs=getComputedStyle(document.documentElement);top=(parseFloat(cs.getPropertyValue('--st'))||0)/scale;bot=(parseFloat(cs.getPropertyValue('--sb'))||0)/scale;if(oy>5){top=bot=0}
+ cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const cs=getComputedStyle(document.getElementById('safe'));top=(parseFloat(cs.paddingTop)||0)/scale;bot=(parseFloat(cs.paddingBottom)||0)/scale;if(oy>5){top=bot=0}
  A.setRes(Math.min(4,scale*dpr));bgs.clear();size.d=dpr}
 const bgs=new Map();const bg=(k,fn)=>{let b=bgs.get(k);if(!b){b=document.createElement('canvas');const q=scale*size.d;b.width=Math.ceil(W*q);b.height=Math.ceil(H*q);const o=A.use(b.getContext('2d'));A.ctx().scale(q,q);fn();A.use(o);bgs.set(k,b)}ctx.drawImage(b,0,0,W,H)};
-addEventListener('resize',size);
+addEventListener('resize',()=>{size();setTimeout(size,350)});addEventListener('orientationchange',()=>setTimeout(size,350));
 // ------------------------------------------------ time
 let t=0,tws=[],tms=[],scene=null;
 const ez={out:x=>1-(1-x)**3,in:x=>x*x*x,io:x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2,lin:x=>x,back:x=>1+2.7*(x-1)**3+1.7*(x-1)**2,el:x=>x===0||x===1?x:2**(-10*x)*Math.sin((x*10-.75)*2.094)+1};
@@ -211,10 +211,10 @@ function party(){const sc={name:'party',a:[],ok:false};const left=A.ANIMALS.filt
 // ------------------------------------------------ grown-ups
 function openParents(){S.hush();parents({s,save,sound:()=>S.setVol(s.set),wake:()=>{s.sess={sec:0,at:Date.now(),nap:false};save();go(home)},reset:()=>{const set=s.set;s=K.fresh();s.set=set;s.sess={sec:0,at:Date.now(),nap:false};save();location.reload()}})}
 // ------------------------------------------------ input and loop
-const pt=e=>({x:(e.clientX-ox)/scale,y:(e.clientY-oy)/scale});let finger=null;
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(finger!==null||go.busy)return;finger=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(x){}scene.down&&scene.down(pt(e))});
+const pt=e=>({x:(e.clientX-ox)/scale,y:(e.clientY-oy)/scale});let finger=null,first=null;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(finger!==null||go.busy)return;finger=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(x){}if(!S.ready()){first=pt(e);return}scene.down&&scene.down(pt(e))});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===finger&&scene.move)scene.move(pt(e))});
-const up=e=>{if(e.pointerId===finger){finger=null;scene.up&&scene.up(pt(e))}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const up=e=>{if(e.pointerId===finger){finger=null;if(first){const p=first;first=null;S.start(s.set);scene.down&&scene.down(p)}else S.wake();scene.up&&scene.up(pt(e))}};addEventListener('touchend',()=>S.wake(),{passive:true});addEventListener('click',()=>S.wake());cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 for(const ev of['touchstart','touchmove','gesturestart','contextmenu','dblclick'])cv.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();S.hush();S.pause()}else{last=0;S.resume()}});addEventListener('pagehide',save);
 let last=0,slow=0,frames=0;

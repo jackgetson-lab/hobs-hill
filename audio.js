@@ -3,7 +3,10 @@ let A,out,vG,sG,mG,an,buf={},cur=null,vol={voice:1,sfx:1,music:.5},data;
 const load={};const file=async n=>{const e=window.HOB_VOICE;return e?Uint8Array.from(atob(e[n]),c=>c.charCodeAt(0)).buffer:(await fetch(`voice/${n}.mp3`)).arrayBuffer()};
 export const names=[];
 export async function preload(list){names.push(...list);await Promise.all(list.map(async n=>{try{load[n]=await file(n)}catch(e){}}))}
-export function start(v){if(A){A.resume();return}
+// Phones only allow sound from a finished tap, so game.js calls this when a finger lifts.
+export const wake=()=>{if(A&&A.state!=='running'){const r=A.resume();r&&r.catch&&r.catch(()=>{})}};
+export function start(v){if(A){wake();return}
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  A=new(window.AudioContext||window.webkitAudioContext)();out=A.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=5;out.connect(A.destination);
  vG=A.createGain();sG=A.createGain();mG=A.createGain();an=A.createAnalyser();an.fftSize=512;data=new Uint8Array(512);vG.connect(an);an.connect(out);sG.connect(out);mG.connect(out);setVol(v);A.resume();music()}
 export const setVol=v=>{vol={...vol,...v};if(A){vG.gain.value=vol.voice*1.5;sG.gain.value=vol.sfx*.55;mG.gain.setTargetAtTime(vol.music*.2,A.currentTime,.1)}};
